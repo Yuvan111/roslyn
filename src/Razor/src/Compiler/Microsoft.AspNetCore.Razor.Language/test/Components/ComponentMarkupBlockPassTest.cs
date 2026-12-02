@@ -335,6 +335,27 @@ public class ComponentMarkupBlockPassTest
     }
 
     [Fact]
+    public void Execute_PreservesLiteralOptionInInputSelect()
+    {
+        var document = CreateDocument("""<option value="2">Two</option>""");
+        var documentNode = Lower(document);
+        var method = documentNode.FindPrimaryMethod()!;
+        var option = Assert.Single(method.Children.OfType<MarkupElementIntermediateNode>());
+        var descriptor = TagHelperDescriptorBuilder.Create(TagHelperKind.Component, "InputSelect", "Microsoft.AspNetCore.Components.Web");
+        descriptor.SetTypeName("Microsoft.AspNetCore.Components.Forms.InputSelect<TValue>", "Microsoft.AspNetCore.Components.Forms", "InputSelect");
+        var component = new ComponentIntermediateNode { Component = descriptor.Build() };
+        var childContent = new ComponentChildContentIntermediateNode();
+        method.Children.Remove(option);
+        childContent.Children.Add(option);
+        component.Children.Add(childContent);
+        method.Children.Add(component);
+
+        Pass.Execute(document, documentNode);
+
+        Assert.Same(option, Assert.Single(childContent.Children.OfType<MarkupElementIntermediateNode>()));
+    }
+
+    [Fact]
     public void Execute_CanRewriteHtml_OptionWithNoSelectAncestor()
     {
         // Arrange

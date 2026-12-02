@@ -168,12 +168,21 @@ internal sealed class ComponentMarkupBlockPass : ComponentIntermediateNodePassBa
             }
             else if (string.Equals("option", node.TagName, StringComparison.OrdinalIgnoreCase))
             {
-                // Also, treat <option>...</option> as non-HTML - we don't want it to be coalesced so that we can support setting "selected" attribute on it.
-                // We only care about option tags that are nested under a select tag.
+                // Preserve option elements so static rendering can set "selected", including
+                // when InputSelect renders the enclosing select at runtime.
                 foreach (var ancestor in Ancestors)
                 {
-                    if (ancestor is MarkupElementIntermediateNode element &&
-                        string.Equals("select", element.TagName, StringComparison.OrdinalIgnoreCase))
+                    if ((ancestor is MarkupElementIntermediateNode element &&
+                         string.Equals("select", element.TagName, StringComparison.OrdinalIgnoreCase)) ||
+                        ancestor is ComponentIntermediateNode
+                        {
+                            Component:
+                            {
+                                AssemblyName: "Microsoft.AspNetCore.Components.Web",
+                                TypeNamespace: "Microsoft.AspNetCore.Components.Forms",
+                                TypeNameIdentifier: "InputSelect"
+                            }
+                        })
                     {
                         _foundNonHtml = true;
                         break;
